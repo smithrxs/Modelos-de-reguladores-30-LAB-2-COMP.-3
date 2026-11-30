@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tipos de Reguladores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: técnico, claro, de laboratorio
+   IDEA: hoja de esquema electrónico; las ramas son pistas de PCB
+   PICTURE: el propio mapa con conexiones curvas y nodos
+   COLOUR and TYPE: blanco/grafito, azul lineal, naranja conmutado, violeta fijo/ajustable; Manrope
+   LAYOUT: lineales a la izquierda, nodo central, conmutados a la derecha, referencias al pie */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#0f1318);--card:light-dark(#fff,#171c23);--ink:light-dark(#141a21,#e8edf3);--mut:light-dark(#566170,#9aa6b4);--ln:light-dark(#d9dee5,#2a313b);
+--lin:#1f6feb;--sw:#e8590c;--fx:#7b3fe4;--bk:#0f9d8a;--bs:#d6336c;--bb:#c88a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(light-dark(#dde3ea,#232a33) 1px,transparent 1px) 0 0/22px 22px;color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+header{padding:28px max(4vw,16px) 6px;text-align:center}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--mut)}
+.map{position:relative;max-width:1400px;margin:0 auto;padding:24px max(3vw,14px) 30px;display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1.35fr);gap:34px 56px;align-items:center}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke-width:3;stroke-linecap:round;opacity:.85}
+.col{display:grid;gap:26px;position:relative;z-index:1}
+.hub{position:relative;z-index:1;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;padding:22px;color:#fff;background:radial-gradient(circle at 35% 30%,#3b4656,#141a21);box-shadow:0 0 0 8px light-dark(#fff,#0f1318),0 0 0 10px var(--ln),0 18px 40px #0004}
+.hub svg{width:46px;height:46px;margin-bottom:6px}
+.hub b{font-size:21px;line-height:1.1;display:block}.hub span{font-size:12.5px;opacity:.8}
+.node{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px 18px;box-shadow:0 8px 24px #0000000f;border-top:5px solid var(--c)}
+.node h2,.node h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;line-height:1.15}
+.node h2{font-size:20px}.node h3{font-size:17px}
+.ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.ic svg{width:20px;height:20px}
+.node p{margin:0 0 8px;color:var(--mut);font-size:14px}
+.eq{font:500 13px/1.4 "JetBrains Mono",monospace;background:color-mix(in srgb,var(--c) 10%,transparent);color:var(--ink);border-radius:8px;padding:6px 10px;margin:0 0 10px;display:inline-block}
+.tags{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tag{border-radius:10px;padding:8px 10px;font-size:13px;background:light-dark(#f3f5f8,#1e242c)}
+.tag b{display:block;font-size:12px;margin-bottom:2px}
+.tag ul{margin:0;padding-left:16px}.tag li{margin:1px 0}
+.v b{color:#138a4a}.d b{color:#c92a2a}.a{grid-column:1/-1}.a b{color:var(--c)}
+:root[data-theme=dark] .v b,:root:not([data-theme=light]) .v b{color:light-dark(#138a4a,#51cf66)}
+.d b{color:light-dark(#c92a2a,#ff8787)}
+.sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sub .node{padding:14px}
+.sub .tags{grid-template-columns:minmax(0,1fr)}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.mini span{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+footer{max-width:1400px;margin:0 auto 30px;padding:0 max(3vw,14px)}
+.refs{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px 20px}
+.refs h2{font-size:17px;margin:0 0 8px}
+.refs ol{margin:0;padding-left:20px;font-size:13.5px;color:var(--mut);columns:2;column-gap:36px}
+.refs li{margin-bottom:5px;break-inside:avoid}.refs a{color:var(--lin)}
+@media(max-width:1100px){.map{grid-template-columns:minmax(0,1fr)}.hub{width:200px;justify-self:center;order:-1}#wires{display:none}.sub{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+@media(max-width:600px){.tags,.two{grid-template-columns:minmax(0,1fr)}.refs ol{columns:1}}
+@media(prefers-reduced-motion:no-preference){#wires path{stroke-dasharray:8 7;animation:flow 1.6s linear infinite}@keyframes flow{to{stroke-dashoffset:-30}}}
+</style>
+</head>
+<body>
+<header>
+<h1>Tipos de reguladores de voltaje</h1>
+<p>Universidad Gerardo Barrios · Laboratorio de Computación 3 · Electrónica</p>
+<p>Alumno: <b>Andy Jhoan Navarrete Ramos</b> · Docente: <b>Ing. Luis Antonio Navarro</b></p>
+</header>
+
+<main class="map">
+<svg id="wires"></svg>
+
+<section class="col" id="left">
+<article class="node" id="lin" style="--c:var(--lin)">
+<h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M7 7h10M7 17h10"/></svg></span>Reguladores lineales</h2>
+<p>Un transistor de paso (BJT/MOSFET) trabaja en zona activa como resistencia variable; un amplificador de error compara la salida con una referencia y corrige continuamente.</p>
+<div class="eq">η ≈ V<sub>out</sub>/V<sub>in</sub> · P<sub>pérdida</sub> = (V<sub>in</sub>−V<sub>out</sub>)·I<sub>L</sub></div>
+<div class="mini"><span>Serie</span><span>Shunt (Zener, TL431)</span><span>LDO: dropout 0,1–0,5 V</span></div>
+<div class="tags">
+<div class="tag v"><b>Ventajas</b><ul><li>Salida limpia, bajo rizado y ruido</li><li>Respuesta rápida a transitorios</li><li>Sencillo, pocos componentes, sin EMI</li></ul></div>
+<div class="tag d"><b>Desventajas</b><ul><li>Solo reduce tensión (V<sub>out</sub> &lt; V<sub>in</sub>)</li><li>Baja eficiencia si ΔV es grande</li><li>Disipa calor: requiere disipador</li></ul></div>
+<div class="tag a"><b>Aplicaciones</b>Audio, instrumentación, sensores, ADC/DAC, post-regulación tras una fuente conmutada, circuitos de baja corriente.</div>
+</div>
+</article>
+
+<article class="node" id="fix" style="--c:var(--fx)">
+<h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 12l4-4M12 4v2"/></svg></span>Fijos y ajustables</h2>
+<div class="two">
+<div class="tag"><b>Fijos</b>Tensión de salida establecida de fábrica. 78xx (+5, +12 V…), 79xx (negativos), LM1117-3.3, AMS1117. Dropout típico 78xx ≈ 2 V; hasta 1–1,5 A.</div>
+<div class="tag"><b>Ajustables</b>Salida fijada con divisor resistivo. LM317 (+1,25 a 37 V, 1,5 A), LM337 (negativo), LM338; en conmutados: LM2596-ADJ, MC34063.</div>
+</div>
+<div class="eq" style="margin-top:10px">LM317: V<sub>out</sub> = 1,25 V·(1 + R2/R1) + I<sub>ADJ</sub>·R2</div>
+<div class="tags">
+<div class="tag v"><b>Ventajas</b><ul><li>Fijos: mínimo diseño, bajo costo</li><li>Ajustables: un solo CI para muchas tensiones</li></ul></div>
+<div class="tag d"><b>Desventajas</b><ul><li>Fijos: sin flexibilidad</li><li>Ajustables: dependen de tolerancia de R1/R2</li></ul></div>
+<div class="tag a"><b>Aplicaciones</b>Fijos: alimentación de microcontroladores y lógica (5 V/3,3 V). Ajustables: fuentes de laboratorio, cargadores, prototipos.</div>
+</div>
+</article>
+</section>
+
+<div class="hub" id="hub"><div>
+<svg viewBox="0 0 24 24" fill="none" stroke="#ffd43b" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+<b>Tipos de reguladores</b><span>Mantienen V<sub>out</sub> constante ante cambios de V<sub>in</sub> y carga</span></div></div>
+
+<section class="col" id="right">
+<article class="node" id="sw" style="--c:var(--sw)">
+<h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17V7h4v10h4V7h4v10h4V7h2"/></svg></span>Reguladores conmutados (SMPS)</h2>
+<p>Un interruptor (MOSFET) conmuta a alta frecuencia (kHz–MHz); la energía se almacena en inductor y condensador. La salida se controla con el ciclo de trabajo D mediante PWM.</p>
+<div class="eq">D = t<sub>on</sub>/T · η típica 80–95 %</div>
+<div class="tags">
+<div class="tag v"><b>Ventajas</b><ul><li>Alta eficiencia, poco calor</li><li>Puede reducir, elevar o invertir</li><li>Tamaño reducido a alta potencia</li></ul></div>
+<div class="tag d"><b>Desventajas</b><ul><li>Rizado y ruido de conmutación</li><li>EMI: requiere filtrado y buen PCB</li><li>Diseño más complejo y costoso</li></ul></div>
+</div>
+</article>
+
+<div class="sub">
+<article class="node" id="buck" style="--c:var(--bk)">
+<h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span>Buck (reductor)</h3>
+<div class="eq">V<sub>out</sub> = D·V<sub>in</sub></div>
+<p>Interruptor en serie, diodo/MOSFET de rueda libre, filtro LC. V<sub>out</sub> &lt; V<sub>in</sub>.</p>
+<div class="tags">
+<div class="tag v"><b>Ventajas</b>η &gt; 90 %, corriente de salida continua, bajo rizado de salida.</div>
+<div class="tag d"><b>Desventajas</b>Corriente de entrada pulsante; solo reduce.</div>
+<div class="tag a"><b>Aplicaciones</b>12 V→5 V/3,3 V, núcleos de CPU (VRM), cargadores USB.</div>
+</div>
+</article>
+<article class="node" id="boost" style="--c:var(--bs)">
+<h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M6 10l6-6 6 6"/></svg></span>Boost (elevador)</h3>
+<div class="eq">V<sub>out</sub> = V<sub>in</sub>/(1−D)</div>
+<p>Inductor en serie con la entrada, interruptor a tierra y diodo hacia la carga. V<sub>out</sub> &gt; V<sub>in</sub>.</p>
+<div class="tags">
+<div class="tag v"><b>Ventajas</b>Eleva tensión con pocos componentes; corriente de entrada continua.</div>
+<div class="tag d"><b>Desventajas</b>Corriente de salida pulsante; sin protección natural ante cortocircuito.</div>
+<div class="tag a"><b>Aplicaciones</b>Batería Li-ion→5 V, drivers LED, PFC, sistemas solares.</div>
+</div>
+</article>
+<article class="node" id="bb" style="--c:var(--bb)">
+<h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/></svg></span>Buck-Boost</h3>
+<div class="eq">V<sub>out</sub> = −D·V<sub>in</sub>/(1−D)</div>
+<p>Inversor clásico: salida de polaridad opuesta, |V<sub>out</sub>| mayor o menor que V<sub>in</sub>. Variantes no inversoras: SEPIC, 4 interruptores.</p>
+<div class="tags">
+<div class="tag v"><b>Ventajas</b>Amplio rango de entrada; reduce o eleva con un solo convertidor.</div>
+<div class="tag d"><b>Desventajas</b>Mayor esfuerzo en componentes; entrada y salida pulsantes.</div>
+<div class="tag a"><b>Aplicaciones</b>Equipos a batería con tensión variable, fuentes negativas, automoción.</div>
+</div>
+</article>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="refs">
+<h2>Referencias</h2>
+<ol>
+<li>Texas Instruments. <a href="https://www.ti.com/lit/an/snva558/snva558.pdf">Linear and Switching Voltage Regulator Fundamentals (SNVA558)</a>.</li>
+<li>Texas Instruments. <a href="https://www.ti.com/lit/ds/symlink/lm317.pdf">LM317 3-Terminal Adjustable Regulator — Datasheet</a>.</li>
+<li>Analog Devices. <a href="https://www.analog.com/media/en/technical-documentation/application-notes/an140fa.pdf">AN-140: Basic Concepts of Linear Regulator and Switching Mode Power Supplies</a>.</li>
+<li>Texas Instruments. <a href="https://www.ti.com/lit/an/slva477b/slva477b.pdf">Basic Calculation of a Buck Converter's Power Stage (SLVA477)</a>.</li>
+<li>Boylestad, R. y Nashelsky, L. <i>Electrónica: teoría de circuitos y dispositivos electrónicos</i>, 11.ª ed. Pearson.</li>
+<li>Rashid, M. H. <i>Electrónica de potencia: circuitos, dispositivos y aplicaciones</i>, 4.ª ed. Pearson.</li>
+</ol>
+</div>
+</footer>
+
+<script>
+{
+const svg=document.getElementById('wires'),map=document.querySelector('.map');
+const links=[['hub','lin','--lin'],['hub','fix','--fx'],['hub','sw','--sw'],['sw','buck','--bk'],['sw','boost','--bs'],['sw','bb','--bb']];
+const draw=()=>{
+  if(getComputedStyle(svg).display==='none')return;
+  const m=map.getBoundingClientRect(),cs=getComputedStyle(document.documentElement);
+  svg.innerHTML=links.map(([a,b,c])=>{
+    const A=document.getElementById(a).getBoundingClientRect(),B=document.getElementById(b).getBoundingClientRect();
+    let x1,y1,x2,y2,d;
+    if(a==='sw'){x1=A.left+A.width/2-m.left;y1=A.bottom-m.top;x2=B.left+B.width/2-m.left;y2=B.top-m.top;const k=(y2-y1)/2;d=`M${x1},${y1} C${x1},${y1+k} ${x2},${y2-k} ${x2},${y2}`;}
+    else{const r=B.left>A.left;x1=(r?A.right:A.left)-m.left;y1=A.top+A.height/2-m.top;x2=(r?B.left:B.right)-m.left;y2=B.top+B.height/2-m.top;const k=(x2-x1)/2;d=`M${x1},${y1} C${x1+k},${y1} ${x2-k},${y2} ${x2},${y2}`;}
+    const col=cs.getPropertyValue(c).trim();
+    return `<path d="${d}" stroke="${col}"/><circle cx="${x2}" cy="${y2}" r="5" fill="${col}"/>`;
+  }).join('');
+};
+const ro=new ResizeObserver(draw);ro.observe(map);
+document.fonts&&document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
